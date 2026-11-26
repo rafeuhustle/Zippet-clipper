@@ -6,11 +6,21 @@ where git >nul 2>nul || (echo Git is not installed. Get it from https://git-scm.
 if not exist ".git" (
   git init -b main
   git remote add origin https://github.com/rafeuhustle/Zippet-clipper.git
+  REM link this folder to what is already on GitHub, without touching any file here
+  git fetch origin main && git update-ref refs/heads/main origin/main && git reset -q
 )
+git remote get-url origin >nul 2>nul || git remote add origin https://github.com/rafeuhustle/Zippet-clipper.git
+
+REM who the commits are from (only for this project). The GitHub no-reply address keeps your real email private.
+git config user.name >nul 2>nul || git config user.name "rafeuhustle"
+git config user.email >nul 2>nul || git config user.email "rafeuhustle@users.noreply.github.com"
+
 git add -A
-git commit -m "Zippet Clipper: local livestream and long-video clipper with montages" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_015DHMg5DcJLkwMgbY4npMXg"
-git branch -M main
+git diff --cached --quiet || git commit -m "Update Zippet Clipper"
+if errorlevel 1 (echo. & echo Commit failed - see the message above. & pause & exit /b 1)
+git pull --rebase origin main
 git push -u origin main
+if errorlevel 1 (echo. & echo Push failed - see the message above. & pause & exit /b 1)
 echo.
 echo Done. Open https://github.com/rafeuhustle/Zippet-clipper
 pause
