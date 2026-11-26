@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zippet Clipper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="#live"><span class="mark">Z</span><span>Zippet<br><small>Clipper</small></span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#live" data-page="live"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9" fill="none"/></svg>Live<span class="count" id="nLive"></span></a>
+      <a href="#long" data-page="long"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none"/><path d="M10 9l5 3-5 3z"/></svg>Long videos<span class="count" id="nLong"></span></a>
+      <a href="#clips" data-page="clips"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" fill="none"/></svg>Clips<span class="count warn" id="nReview" title="Waiting for your approval"></span></a>
+      <a href="#autopilot" data-page="autopilot"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3" fill="none"/><circle cx="12" cy="12" r="5" fill="none"/></svg>Autopilot<span class="count" id="nWatch"></span></a>
+      <a href="#montages" data-page="montages"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="14" rx="1.5" fill="none"/><rect x="14" y="5" width="7" height="14" rx="1.5" fill="none"/></svg>Montages</a>
+      <a href="#campaigns" data-page="campaigns"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none"/><path d="M12 7v10M9.5 9.5c0-1.2 1.1-2 2.5-2s2.5.8 2.5 2-1.1 1.7-2.5 2-2.5.8-2.5 2 1.1 2 2.5 2 2.5-.8 2.5-2" fill="none"/></svg>Campaigns</a>
+      <a href="#study" data-page="study"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none"/><path d="M15 15l5.5 5.5" fill="none"/></svg>Study</a>
+      <a href="#history" data-page="history"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4M12 8v4l3 2" fill="none"/></svg>History</a>
+      <div class="sep"></div>
+      <a href="#settings" data-page="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" fill="none"/><circle cx="16" cy="7" r="2" fill="none"/><circle cx="10" cy="17" r="2" fill="none"/></svg>Settings</a>
+      <a href="#connections" data-page="connections"><svg viewBox="0 0 24 24"><path d="M9 15l6-6M8 12l-2 2a3 3 0 0 0 4 4l2-2M16 12l2-2a3 3 0 0 0-4-4l-2 2" fill="none"/></svg>Connections</a>
+    </nav>
+    <div class="posting">
+      <p class="posting-title">Posting today</p>
+      <ul id="today" class="today"></ul>
+      <button id="pauseBtn" class="btn ghost wide"></button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <section class="page" id="page-live">
+      <header class="page-head">
+        <h1>Live</h1>
+        <p>Paste a live link. Zippet records it, watches chat and cuts a clip every time chat explodes.</p>
+      </header>
+      <form id="addForm" class="paste">
+        <input id="url" placeholder="A live link: kick.com/name, twitch.tv/name or a YouTube live" required aria-label="Live link">
+        <button class="btn primary">Start clipping</button>
+      </form>
+      <p id="addMsg" class="msg" role="status"></p>
+      <div id="streams" class="tapes"></div>
+    </section>
+
+    <section class="page" id="page-long">
+      <header class="page-head">
+        <h1>Long videos</h1>
+        <p>Paste a finished stream or upload from YouTube, Kick or Twitch. Zippet finds the strongest moments and waits for you to pick.</p>
+      </header>
+      <form id="jobForm" class="paste job-form">
+        <input id="jobUrl" placeholder="https://www.youtube.com/watch?v=...  (or choose a file)" aria-label="Video link">
+        <label class="btn ghost" title="Use a video file from this laptop">Upload file<input type="file" id="jobFile" accept="video/*,.mkv,.ts,.flv" hidden></label>
+        <label class="num">Clips <input id="jobClips" type="number" min="1" max="50" value="8"></label>
+        <input id="jobQuery" class="query" maxlength="200" placeholder="Optional: describe the moment you want, e.g. when Speed falls off the bike" aria-label="Moment to find">
+        <button class="btn primary" id="jobGo">Find clips</button>
+      </form>
+      <p id="jobMsg" class="msg" role="status"></p>
+      <div id="jobs" class="tapes"></div>
+    </section>
+
+    <section class="page" id="page-clips">
+      <header class="page-head row-head">
+        <div>
+          <h1>Clips</h1>
+          <p>Watch, fix the title, then post or approve.</p>
+        </div>
+        <div class="headtools"><button class="btn ghost" id="planBtn">Plan the week</button>
+        <button class="btn ghost" id="combineBtn" title="Stitch several clips into one Short">Combine</button>
+        <div class="seg" id="clipFilter">
+          <button data-f="review" class="on">Needs you</button>
+          <button data-f="all">All</button>
+          <button data-f="live">From live</button>
+          <button data-f="vod">From long videos</button>
+          <button data-f="montage">Montages</button>
+          <button data-f="posted">Posted</button>
+        </div></div>
+      </header>
+      <div class="statstrip" id="clipStats" aria-live="polite"></div>
+      <div class="libbar">
+        <input id="clipSearch" type="search" placeholder="Search clips: title, streamer, what was said…" aria-label="Search clips">
+        <div class="vibes" id="vibeChips"></div>
+        <a class="btn small ghost" id="dlShown" href="#" download>Download shown</a>
+      </div>
+      <div class="combine-bar" id="combineBar" hidden><span id="combineCount"></span>
+        <button class="btn small ghost" id="combineCancel">Cancel</button><button class="btn small primary" id="combineGo" disabled>Combine into one Short</button></div>
+      <div id="sourceFilter" class="chipbar" hidden></div>
+      <div id="clipGrid" class="clips"></div>
+    </section>
+
+    <section class="page" id="page-autopilot">
+      <header class="page-head">
+        <h1>Autopilot</h1>
+        <p>Add the channels you clip. Zippet checks them on its own: it starts live clipping when they go live, and makes clips from every new video or finished stream.</p>
+      </header>
+      <form id="watchForm" class="paste wrap">
+        <input id="watchUrl" placeholder="youtube.com/@name, kick.com/name or twitch.tv/name" required aria-label="Channel link">
+        <label class="check"><input type="checkbox" id="watchLive" checked> Live streams</label>
+        <label class="check"><input type="checkbox" id="watchVod" checked> New videos</label>
+        <label class="num">Clips per video <input id="watchClips" type="number" min="1" max="50" value="6"></label>
+        <button class="btn primary">Add channel</button>
+      </form>
+      <p class="hint">Live checks run every 3 minutes, new-video checks every 15 minutes. Videos already on the channel when you add it are skipped. The laptop and app must be running.</p>
+      <div id="watchList" class="history"></div>
+    </section>
+
+    <section class="page" id="page-montages">
+      <header class="page-head">
+        <h1>Montages</h1>
+        <p>Turn your best clips into a "Top 5" Short or a longer YouTube video. Each clip keeps its own captions and framing; Zippet adds the countdown, an intro, quick transitions, chapters and a thumbnail.</p>
+      </header>
+      <form id="montForm" class="mont-form">
+        <label class="topic-box">What should it be about?
+          <input id="mTopic" maxlength="120" placeholder="e.g. best moments for gta, funniest rage moments, scariest jumpscares (leave empty for the best of everything)">
+        </label>
+        <p class="hint">Zippet looks through all your clips, from every creator, and picks the ones that fit. Clips from different streamers are mixed in one montage with their names on them.</p>
+        <div class="fields">
+          <label>Format <select id="mFormat"><option value="9:16">Short (9:16, up to 3 min)</option><option value="16:9">YouTube video (16:9, with chapters)</option></select></label>
+          <label>How many clips <input id="mCount" type="number" min="2" max="30" value="5"></label>
+          <label>From the last <select id="mDays"><option value="1">day</option><option value="3">3 days</option><option value="7" selected>week</option><option value="30">month</option><option value="90">3 months</option></select></label>
+          <label>Streamer <select id="mChannel"><option value="">Everyone</option></select></label>
+          <label>Mood <select id="mVibe"><option value="">Any</option></select></label>
+          <label>Style <select id="mStyle"><option value="ranking">Ranking (numbers down the side, last one wins)</option><option value="classic">Classic (intro, #5 → #1 badges, transitions)</option></select></label>
+          <label>Order <select id="mOrder"><option value="countdown">Countdown #5 → #1</option><option value="best">Best first</option><option value="chrono">In the order they happened</option></select></label>
+          <label class="span2">Title <input id="mTitle" maxlength="90" placeholder="Leave empty and the AI writes one, e.g. TOP 5 SPEED MOMENTS THIS WEEK 💀🔥"></label>
+          <label class="check"><input type="checkbox" id="mIntro" checked> Intro with the title</label>
+          <label class="check"><input type="checkbox" id="mOutro"> "Subscribe for more" outro</label>
+          <label class="check"><input type="checkbox" id="mTrans" checked> Quick transitions + whoosh</label>
+          <label class="check"><input type="checkbox" id="mBadges" checked> Rank badges (#5, #4…)</label>
+        </div>
+        <div class="actions"><button class="btn" type="button" id="mPreview">See which clips</button><button class="btn primary" id="mGo">Make montage</button><span class="msg" id="mMsg" role="status"></span></div>
+      </form>
+      <div id="mPicks"></div>
+      <h2 class="sub">Find new videos and make a montage</h2>
+      <div class="mont-form">
+        <p class="hint">Zippet goes online, finds the streamer's streams and uploads from the last few days (YouTube, Twitch, Kick), clips them, then makes the montage from the best moments, using the topic, style and format above. It runs in the background: one long stream can take an hour or more.</p>
+        <div class="fields">
+          <label class="span2">Streamer <input id="fWho" maxlength="120" placeholder="ishowspeed, or paste a channel link (youtube.com/@…, kick.com/…, twitch.tv/…)"></label>
+          <label>From the last <select id="fDays"><option value="1">day</option><option value="3" selected>3 days</option><option value="7">week</option></select></label>
+          <label>Clips per video <input id="fPer" type="number" min="3" max="30" value="6"></label>
+        </div>
+        <div class="actions"><button class="btn primary" type="button" id="fGo">Find videos and make montage</button><span class="msg" id="fMsg" role="status"></span></div>
+        <ul id="fList" class="fresh-list"></ul>
+      </div>
+      <h2 class="sub">Every week, automatically</h2>
+      <div class="mont-form">
+        <div class="fields">
+          <label class="check span2"><input type="checkbox" id="maOn"> Make a "best of the week" montage every week</label>
+          <label>Day <select id="maDay"><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option></select></label>
+          <label>Hour (24 h) <input id="maHour" type="number" min="0" max="23"></label>
+          <label>Clips <input id="maCount" type="number" min="3" max="15"></label>
+          <label>Format <select id="maFormat"><option value="9:16">Short</option><option value="16:9">YouTube video</option></select></label>
+          <label class="check span2"><input type="checkbox" id="maPer"> One per streamer (when they have enough clips that week)</label>
+        </div>
+        <div class="actions"><button class="btn primary" type="button" id="maSave">Save</button></div>
+        <p class="hint">Montages land in Clips → Montages and wait for you to approve them, like any clip.</p>
+      </div>
+    </section>
+
+    <section class="page" id="page-campaigns">
+      <header class="page-head">
+        <h1>Campaigns</h1>
+        <p>Paid clipping campaigns (Whop Content Rewards and similar) pay per 1,000 views. Add one and Zippet tags that streamer's clips, makes them to the rules, adds the required tags, and pings you on Discord to submit each clip once it's posted (usually within 30 minutes).</p>
+      </header>
+      <form id="campForm" class="mont-form">
+        <div class="fields">
+          <label>Campaign name <input id="cName" required maxlength="80" placeholder="e.g. Speed GTA 6 clips"></label>
+          <label>Streamer(s), as on their channel <input id="cStreamer" required placeholder="IShowSpeed"></label>
+          <label class="span2">Where you submit clips <input id="cLink" placeholder="https://whop.com/..."></label>
+          <label class="span2">Their channel, to clip automatically (optional) <input id="cSource" placeholder="https://www.youtube.com/@IShowSpeed"></label>
+          <label>Pay per 1,000 views, $ <input id="cRate" type="number" step="0.01" min="0" placeholder="1.50"></label>
+          <label>Ends on <input id="cEnds" type="date"></label>
+          <label>Shortest clip, s <input id="cMin" type="number" min="5" max="180"></label>
+          <label>Longest clip, s <input id="cMax" type="number" min="10" max="180"></label>
+          <label class="span2">Must include in the caption <input id="cTags" placeholder="#ad @ishowspeed #gta6"></label>
+          <label class="span2">Other rules (for you) <textarea id="cRules" rows="2" placeholder="e.g. no other streamers in the clip, English only"></textarea></label>
+        </div>
+        <div class="actions"><button class="btn primary">Add campaign</button><span class="msg" id="cMsg" role="status"></span></div>
+      </form>
+      <div id="campList"></div>
+    </section>
+
+    <section class="page" id="page-study">
+      <header class="page-head">
+        <h1>Study</h1>
+        <p>Paste Shorts or a whole channel you want to beat. Zippet downloads them, measures their length, pacing, dead air and titles, and compares them with your own clips.</p>
+      </header>
+      <form id="studyForm" class="study-form">
+        <textarea id="studyUrls" rows="6" aria-label="Shorts or channel links, one per line">https://www.youtube.com/@deagzzzshorts
+https://www.youtube.com/shorts/N2JhM6zom4Q
+https://www.youtube.com/shorts/tOXL72pBgaY
+https://www.youtube.com/shorts/UntTF_ioRXA
+https://www.youtube.com/shorts/q9ksz4oHuZw
+https://www.youtube.com/shorts/ZtLxKPIqaoI
+https://www.youtube.com/shorts/9EeNwdWtuTA
+https://www.youtube.com/shorts/eUFkorW-1kk
+https://www.youtube.com/shorts/B4Xh4PzRtJM
+https://www.youtube.com/shorts/8-eCvn1gWIg
+https://www.youtube.com/shorts/5MVKzG417DM</textarea>
+        <div class="row">
+          <label class="num">Top Shorts per channel <input id="studyPer" type="number" min="3" max="30" value="12"></label>
+          <button class="btn primary" id="studyGo">Study these</button>
+        </div>
+      </form>
+      <div id="studyOut"></div>
+      <h2 class="sub">What works on your channel</h2>
+      <p class="hint">From the real views of your posted clips (after 1.5 days). Zippet uses this to post the most promising clips first and to pick hashtags.</p>
+      <div id="insightsOut"></div>
+    </section>
+
+    <section class="page" id="page-history">
+      <header class="page-head row-head">
+        <div>
+          <h1>History</h1>
+          <p>Every stream and video you've clipped. Deleting an entry keeps its clips.</p>
+        </div>
+        <button class="btn ghost" id="clearHistory">Clear history</button>
+      </header>
+      <div id="historyList" class="history"></div>
+    </section>
+
+    <section class="page" id="page-settings">
+      <header class="page-head"><h1>Settings</h1><p>Changes apply to the next clip.</p></header>
+      <div class="settings">
+        <fieldset>
+          <legend>Spike detection <span>for live streams</span></legend>
+          <div class="fields">
+            <label>Spike threshold <input type="number" step="0.1" data-k="threshold"><em>Higher means fewer, bigger moments. 3 is a good start.</em></label>
+            <label>Chat messages needed in 10 seconds <input type="number" data-k="min_msgs"></label>
+            <label>Wait between clips, seconds <input type="number" data-k="cooldown"></label>
+            <label>Seconds before the spike <input type="number" data-k="clip_before"></label>
+            <label>Seconds after the spike <input type="number" data-k="clip_after"></label>
+            <label class="span2">Hype words, comma separated <input data-k="keywords" data-type="list"></label>
+            <label class="span2">Never clip these channels <input data-k="blocklist" data-type="list" placeholder="Channel names, comma separated"></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Captions</legend>
+          <div class="fields">
+            <label class="check span2"><input type="checkbox" data-k="subtitles"> Burn captions into every clip</label>
+            <label>Caption engine
+              <select data-k="caption_engine"><option value="parakeet">Parakeet for English, Whisper for other languages</option><option value="whisper">Whisper for everything</option></select>
+              <em>With "Detect automatically", English clips use Parakeet and others use Whisper. If Parakeet fails, Whisper takes over.</em></label>
+            <label>Language <select data-k="caption_language"><option value="">Detect automatically</option><option value="en">English</option><option value="ms">Malay</option><option value="hi">Hindi</option><option value="bn">Bangla</option><option value="es">Spanish</option><option value="pt">Portuguese</option><option value="ar">Arabic</option></select></label>
+            <label>Whisper model for live clips <select data-k="whisper_model"><option>base</option><option>small</option><option>medium</option><option>large-v3-turbo</option></select><em>small is fastest; large-v3-turbo is close to the best.</em></label>
+            <label>Whisper model for long videos <select data-k="vod_whisper_model"><option>medium</option><option>large-v3-turbo</option><option>large-v3</option></select></label>
+            <label>Caption style <select data-k="caption_style">
+              <option value="bold">Bold pop</option><option value="hormozi">Word by word</option><option value="pill">Pill box</option>
+              <option value="oneword">One word</option><option value="clean">Clean</option><option value="classic">Classic</option><option value="beast">Beast (huge, 2 words)</option><option value="karaoke">Karaoke</option><option value="neon">Neon glow</option><option value="boxed">Boxed word</option><option value="stack">Big stack</option><option value="subtitle">Subtitles</option></select></label>
+            <label>Hook position <select data-k="hook_position"><option value="top">Top</option><option value="middle">Middle</option></select></label>
+            <label class="check span2"><input type="checkbox" data-k="punch_in"> Punch-in zoom on the biggest moments</label>
+            <label>Highlight colour <select data-k="caption_color"><option>yellow</option><option>green</option><option>red</option><option>cyan</option><option>orange</option><option>pink</option><option>purple</option><option>white</option></select></label>
+            <label>Framing <select data-k="layout"><option value="auto">Smart: follow people, split for two, cam + gameplay</option><option value="fit">Whole picture on a blurred background</option><option value="fill">Fill the screen, crop the sides</option></select><em>Smart framing picks the best layout for every moment.</em></label>
+            <label class="check span2"><input type="checkbox" data-k="caption_upper"> Capital letters</label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Polish</legend>
+          <div class="fields">
+            <label class="check span2"><input type="checkbox" data-k="remove_fillers"> Remove filler words ("um", "uh") from the video and captions</label>
+            <label class="check span2"><input type="checkbox" data-k="emoji"> Emoji pops above the captions on words like "crazy", "money", "fire"</label>
+            <label class="check span2"><input type="checkbox" data-k="clean_voice"> Clean voice: reduce background noise and even out the volume<em>Best for IRL streams; can dull game sound.</em></label>
+            <label class="check span2"><input type="checkbox" data-k="broll"> B-roll: short stock cutaways where something visual is mentioned<em>Needs a free Pexels key in Connections. Never covers the reaction.</em></label>
+            <label class="check span2"><input type="checkbox" data-k="caption_translate_en"> English captions for non-English streams</label>
+            <label class="check span2"><input type="checkbox" data-k="spoken_hook"> Spoken hook: a narrator reads the hook in the first seconds<em>Uses VoiceStudio (start-with-dubbing.bat) with a generic voice. The original audio only dips a little underneath.</em></label>
+            <label class="check span2"><input type="checkbox" data-k="speaker_colors"> Give each speaker their own caption colour<em>Only when two voices are clearly different, e.g. a duo stream.</em></label>
+            <label class="check span2"><input type="checkbox" data-k="censor_captions"> Mask swear words in captions, hook and title (f***)<em>Helps ads on YouTube. The audio is never changed.</em></label>
+            <label>Frame rate <select data-k="output_fps"><option value="auto">Auto: 60 fps when the stream is 60 fps</option><option value="60">60 fps</option><option value="30">30 fps (faster to render)</option></select></label>
+            <label class="span2">Names and words to always spell right
+              <textarea data-k="vocabulary" rows="4" placeholder="iShowSpeed&#10;Kai Cenat&#10;ishow speed => iShowSpeed"></textarea>
+              <em>One per line. A name on its own teaches the spelling; "wrong => Right" fixes a mistake.</em></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Game events</legend>
+          <div class="fields">
+            <label class="check span2"><input type="checkbox" data-k="game_events"> Watch the gameplay for big moments<em>Flashes, grey death screens, chaos and big on-screen text, even when chat is quiet. Long videos take a little longer.</em></label>
+            <label>Live: clip a game event this strong <input type="number" step="0.5" min="1.5" max="8" data-k="game_threshold"></label>
+            <label class="check span2"><input type="checkbox" data-k="memes"> Meme moments: a big reaction caption, emoji and impact on the 1–2 biggest moments<em>Zippet writes them itself, so no copyrighted meme clips are used.</em></label>
+          </div>
+          <h4 class="sub4">Teach Zippet a game's event screens</h4>
+          <p class="hint">Upload a screenshot of a screen that always means a big moment, for example GTA 6 "WASTED", "BUSTED" or "MISSION PASSED". Two or three screenshots per event from different streams work best.</p>
+          <form class="teach" id="teachForm">
+            <input id="teachName" maxlength="40" placeholder="Event name, e.g. WASTED" aria-label="Event name" required>
+            <label class="btn small">Choose screenshot<input type="file" id="teachFile" accept="image/*" hidden></label>
+            <button class="btn small primary" id="teachGo">Teach</button>
+          </form>
+          <div class="taught" id="taughtList"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Style presets <span>a look per streamer</span></legend>
+          <p class="hint" style="margin-top:0">Set up captions, layout, memes and so on the way you like for one streamer, then save it here and list that streamer. Their clips use the preset; everyone else uses your normal settings.</p>
+          <form class="teach" id="presetForm">
+            <input id="presetName" maxlength="40" placeholder="Preset name, e.g. Speed style" aria-label="Preset name" required>
+            <button class="btn small primary">Save current style</button>
+          </form>
+          <div class="taught" id="presetList"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Brand</legend>
+          <div class="brand-row">
+            <div class="logo-prev" id="logoPrev"><span>No logo</span></div>
+            <div>
+              <label class="check"><input type="checkbox" data-k="brand_logo"> Show my logo in the top corner of every clip</label>
+              <div class="actions"><label class="btn small">Upload logo<input type="file" id="logoFile" accept=".png,.webp,.jpg,.jpeg" hidden></label>
+                <button class="btn small ghost" type="button" id="logoRemove">Remove</button></div>
+              <p class="hint">A PNG with a transparent background looks best.</p>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Remix edit</legend>
+          <div class="fields">
+            <label class="check span2"><input type="checkbox" data-k="tighten"> Jump-cut dead air between sentences (never the reaction)</label>
+            <label>Cut silences longer than, seconds <input type="number" step="0.05" min="0.3" max="2" data-k="tighten_gap"></label>
+            <label>Title style <select data-k="title_style"><option value="remix">Remix: short, emotional, emojis</option><option value="plain">Plain: descriptive</option></select></label>
+            <label class="check span2"><input type="checkbox" data-k="sfx"> Sound effects: whoosh on open, impact on big moments, swish on cuts</label>
+            <label class="check span2"><input type="checkbox" data-k="music"> Add a music bed (off: keep only the stream's own audio)<em>Only used if you put royalty-free tracks in data/music. Sound effects never play over speech; your own go in data/sfx.</em></label>
+            <label>Finished clip quality <select data-k="render_res"><option value="1080">1080 × 1920</option><option value="1440">1440 × 2560: sharper on YouTube, slower</option></select></label>
+            <label>Download long videos up to <select data-k="source_max_height"><option value="1080">1080p</option><option value="1440">1440p (recommended)</option><option value="2160">4K: sharpest, much slower</option></select></label>
+            <label class="check span2"><input type="checkbox" data-k="progress_bar"> Progress bar along the bottom</label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Long videos</legend>
+          <div class="fields">
+            <label>Clips per video <input type="number" data-k="vod_clips"></label>
+            <label>Shortest clip, seconds <input type="number" data-k="vod_min_len"></label>
+            <label>Usual longest clip, seconds <input type="number" data-k="vod_max_len"></label>
+            <label class="check span2"><input type="checkbox" data-k="complete_moments"> Always clip the whole moment<em>The AI starts at the real setup and ends only when the payoff and reaction are over, on sentence edges. Live clips keep recording while chat is still going crazy.</em></label>
+            <label>Longest a clip may run to finish a moment, seconds <input type="number" min="30" max="180" data-k="max_clip_len"></label>
+            <label>Titles and ratings model (Ollama) <input data-k="ollama_model" list="ollamaModels"><datalist id="ollamaModels"></datalist></label>
+            <label class="span2">Ollama address <input data-k="ollama_url"></label>
+          </div>
+          <div class="llm-test">
+            <p class="hint">Test which model picks moments and writes titles best on your laptop. It runs the same job Zippet gives the AI, on a sample "Streamer of the Year" moment.</p>
+            <div id="llmPick" class="llm-pick"><span class="hint">Loading your Ollama models…</span></div>
+            <div class="actions"><button class="btn" type="button" id="llmTestGo">Test selected models</button><span class="msg" id="llmMsg" role="status"></span></div>
+            <div id="llmOut"></div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Posting schedule</legend>
+          <div class="fields">
+            <label class="check span2"><input type="checkbox" data-k="auto_publish"> Post live clips without asking me</label>
+            <label class="check span2"><input type="checkbox" data-k="music_hold"> Ask me first when a clip is mostly music</label>
+            <label class="check span2"><input type="checkbox" data-k="credit_streamer"> Credit the streamer in every caption</label>
+            <label class="span2">Hashtags on every post <input data-k="hashtags"></label>
+            <label class="check span2"><input type="checkbox" data-k="ramp.enabled"> Increase posts gradually</label>
+            <label>Clips a day to start with <input type="number" data-k="ramp.start"></label>
+            <label>Add each week <input type="number" data-k="ramp.step"></label>
+            <label>Most clips a day <input type="number" data-k="ramp.max"></label>
+            <label>Minutes between posts <input type="number" data-k="gap_minutes"></label>
+            <label>Skip clips older than, hours <input type="number" data-k="max_clip_age_hours"></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Platforms</legend>
+          <div class="platforms">
+            <div class="plat"><b>YouTube</b><label class="check"><input type="checkbox" data-k="platforms.youtube.enabled"> On</label>
+              <select data-k="platforms.youtube.mode" aria-label="YouTube mode"><option value="export">I post it myself</option><option value="api">Post automatically</option></select></div>
+            <div class="plat"><b>Instagram</b><label class="check"><input type="checkbox" data-k="platforms.instagram.enabled"> On</label>
+              <select data-k="platforms.instagram.mode" aria-label="Instagram mode"><option value="api">Post automatically</option><option value="export">I post it myself</option></select></div>
+            <div class="plat"><b>Facebook</b><label class="check"><input type="checkbox" data-k="platforms.facebook.enabled"> On</label>
+              <select data-k="platforms.facebook.mode" aria-label="Facebook mode"><option value="api">Post automatically</option><option value="export">I post it myself</option></select></div>
+            <div class="plat"><b>TikTok</b><label class="check"><input type="checkbox" data-k="platforms.tiktok.enabled"> On</label>
+              <select data-k="platforms.tiktok.mode" aria-label="TikTok mode"><option value="export">I post it myself</option><option value="api">Post automatically</option></select></div>
+            <div class="plat"><b>X</b><label class="check"><input type="checkbox" data-k="platforms.x.enabled"> On</label>
+              <select data-k="platforms.x.mode" aria-label="X mode"><option value="export">I post it myself</option><option value="api">Post automatically</option></select></div>
+          </div>
+          <p class="hint">"I post it myself": nothing is saved or posted automatically. Use the ⬇ button on a clip to download it, then copy its title, description and hashtags.</p>
+        </fieldset>
+      </div>
+      <div class="savebar"><button class="btn primary" data-save>Save settings</button><span class="msg saveMsg" role="status"></span></div>
+    </section>
+
+    <section class="page" id="page-connections">
+      <header class="page-head"><h1>Connections</h1><p>Accounts Zippet posts to. Your keys stay on this laptop.</p></header>
+      <div class="settings">
+        <fieldset>
+          <legend>Instagram and Facebook <span id="metaStatus"></span></legend>
+          <div class="fields">
+            <label>App ID <input id="metaAppId" autocomplete="off"></label>
+            <label>App secret <input id="metaSecret" type="password" autocomplete="off"></label>
+            <label class="span2">User access token from Graph API Explorer <input id="metaToken" type="password" autocomplete="off"></label>
+            <label>Page name, if you manage several <input id="metaPage"></label>
+          </div>
+          <div class="actions"><button class="btn primary" id="metaConnect">Connect Meta</button><span id="metaMsg" class="msg" role="status"></span></div>
+        </fieldset>
+        <fieldset>
+          <legend>YouTube <span id="ytStatus"></span></legend>
+          <div class="fields">
+            <label class="span2">Google OAuth client file, pasted in full <textarea id="ytJson" rows="3"></textarea></label>
+            <label>Your channel's name (for outros) <input data-k="channel_name"></label>
+            <label>Privacy <select data-k="youtube.privacy"><option>public</option><option>unlisted</option><option>private</option></select></label>
+          </div>
+          <div class="actions"><button class="btn ghost" id="ytSave">Save client file</button><a class="btn primary" href="/auth/youtube/start">Connect YouTube</a></div>
+          <p class="hint">Uploads stay private until Google approves your API audit. Until then keep YouTube on "Save files only".</p>
+          <h4 class="sub4">Your YouTube channels</h4>
+          <p class="hint">Run several channels (e.g. a Speed-only channel): connect each one and list its streamers. Clips go to the channel that lists their streamer; everything else goes to "main".</p>
+          <div class="taught" id="ytAccounts"></div>
+          <form class="teach" id="ytAddForm"><input id="ytAddName" maxlength="30" placeholder="Name for another channel, e.g. speed" aria-label="Channel name"><button class="btn small">Connect another channel</button></form>
+        </fieldset>
+        <fieldset>
+          <legend>AI dubbing <span id="vsStatus">VoiceStudio, optional</span></legend>
+          <p class="hint" style="margin-top:0">Start the app with <code>start-with-dubbing.bat</code> to run VoiceStudio next to Zippet. Open http://localhost:3900 once (key below) and install the OmniVoice model. To use a different voice, design one in VoiceStudio and type its name here.</p>
+          <div class="fields">
+            <label>VoiceStudio address <input data-k="voicestudio.url"></label>
+            <label>VoiceStudio key <input type="password" data-k="voicestudio.key" autocomplete="off"></label>
+            <label>Voice (name or ID) <input data-k="voicestudio.voice"><em>"default" uses VoiceStudio's built-in voice.</em></label>
+            <label>Speaking style <input data-k="voicestudio.instruct" placeholder="e.g. energetic, excited"></label>
+            <label>Original sound under the voice <select data-k="voicestudio.duck"><option value="0.05">Very quiet</option><option value="0.15">Quiet</option><option value="0.3">Medium</option></select></label>
+          </div>
+          <div class="actions"><button class="btn primary" data-save>Save</button><button class="btn ghost" id="vsCheck">Check connection</button><span class="msg saveMsg" role="status"></span></div>
+        </fieldset>
+        <fieldset>
+          <legend>Discord <span>phone notifications, free</span></legend>
+          <p class="hint" style="margin-top:0">In your Discord server: Server settings → Integrations → Webhooks → New webhook → Copy webhook URL. Paste it here. Install Discord on your phone to get a ping with the thumbnail (and the clip itself when it's under 10 MB) every time a clip is ready, and when a post goes out or fails.</p>
+          <div class="fields">
+            <label class="span2">Webhook URL <input type="password" data-k="discord.webhook" autocomplete="off"></label>
+            <label class="check"><input type="checkbox" data-k="discord.on_ready"> When a clip is ready</label>
+            <label class="check"><input type="checkbox" data-k="discord.on_posted"> When a post goes out or fails</label>
+            <label class="check span2"><input type="checkbox" data-k="discord.send_video"> Attach the clip when it's small enough</label>
+            <label class="check span2"><input type="checkbox" data-k="discord.quick_preview"> Live: a rough preview of each big moment about 20 seconds after it happens</label>
+          </div>
+          <div class="actions"><button class="btn primary" data-save>Save</button><button class="btn" type="button" id="discordTest">Send a test message</button><span class="msg saveMsg" role="status"></span></div>
+        </fieldset>
+        <fieldset>
+          <legend>X (Twitter) <span>optional</span></legend>
+          <p class="hint" style="margin-top:0">At developer.x.com, create a Project and App. Under User authentication settings choose "Read and write". Then, in Keys and tokens, generate the API Key and Secret plus an Access Token and Secret, and paste all four here. X charges for API use on some plans, so check yours. Turn X on in Settings → Platforms.</p>
+          <div class="fields">
+            <label>API key <input type="password" data-k="x.api_key" autocomplete="off"></label>
+            <label>API key secret <input type="password" data-k="x.api_secret" autocomplete="off"></label>
+            <label>Access token <input type="password" data-k="x.access_token" autocomplete="off"></label>
+            <label>Access token secret <input type="password" data-k="x.access_secret" autocomplete="off"></label>
+          </div>
+          <div class="actions"><button class="btn primary" data-save>Save X keys</button><span class="msg saveMsg" role="status"></span></div>
+        </fieldset>
+        <fieldset>
+          <legend>Pexels <span>optional, free stock B-roll</span></legend>
+          <p class="hint" style="margin-top:0">Get a free API key at pexels.com/api (sign up, then "Your API key"). Zippet only searches and downloads stock clips for B-roll.</p>
+          <div class="fields">
+            <label class="span2">API key <input type="password" data-k="pexels.key" autocomplete="off"></label>
+          </div>
+          <div class="actions"><button class="btn primary" data-save>Save Pexels key</button><span class="msg saveMsg" role="status"></span></div>
+        </fieldset>
+        <fieldset>
+          <legend>Twitch <span>optional, makes long-video picks smarter</span></legend>
+          <p class="hint" style="margin-top:0">With a free Twitch developer app, Zippet also uses the clips viewers made from a Twitch VOD to find its best moments. Create one at dev.twitch.tv/console (any name, redirect http://localhost), then paste its ID and secret.</p>
+          <div class="fields">
+            <label>Client ID <input data-k="twitch.client_id" autocomplete="off"></label>
+            <label>Client secret <input type="password" data-k="twitch.client_secret" autocomplete="off"></label>
+          </div>
+          <div class="actions"><button class="btn primary" data-save>Save Twitch keys</button><span class="msg saveMsg" role="status"></span></div>
+        </fieldset>
+        <fieldset>
+          <legend>TikTok</legend>
+          <div class="fields">
+            <label>Client key <input data-k="tiktok.client_key"></label>
+            <label>Client secret <input type="password" data-k="tiktok.client_secret"></label>
+            <label>Access token <input type="password" data-k="tiktok.access_token"></label>
+            <label>Refresh token <input type="password" data-k="tiktok.refresh_token"></label>
+            <label>Who can see posts <select data-k="tiktok.privacy_level"><option value="SELF_ONLY">Only me</option><option value="PUBLIC_TO_EVERYONE">Everyone</option><option value="MUTUAL_FOLLOW_FRIENDS">Friends</option><option value="FOLLOWER_OF_CREATOR">Followers</option></select><em>Apps TikTok hasn't audited can only post as "Only me".</em></label>
+          </div>
+          <div class="actions"><button class="btn primary" data-save>Save TikTok keys</button><span class="msg saveMsg" role="status"></span></div>
+        </fieldset>
+      </div>
+    </section>
+  </main>
+</div>
+<dialog id="editor" class="editor" aria-labelledby="edTitle">
+  <div class="ed-head">
+    <h2 id="edTitle">Edit clip</h2>
+    <button class="btn ghost small" data-close>Close</button>
+  </div>
+  <div class="ed-body">
+    <div class="ed-left">
+      <video id="edVideo" controls playsinline></video>
+      <p class="hint" id="edStatus"></p>
+    </div>
+    <div class="ed-right">
+      <section>
+        <h3>Trim</h3>
+        <div class="trim">
+          <div class="trimrow"><span>Start</span>
+            <button class="btn small ghost" data-nudge="in:-2">−2s</button><button class="btn small ghost" data-nudge="in:-0.5">−0.5</button>
+            <input id="edIn" type="number" step="0.1" aria-label="Start (seconds)">
+            <button class="btn small ghost" data-nudge="in:0.5">+0.5</button><button class="btn small ghost" data-nudge="in:2">+2s</button></div>
+          <div class="trimrow"><span>End</span>
+            <button class="btn small ghost" data-nudge="out:-2">−2s</button><button class="btn small ghost" data-nudge="out:-0.5">−0.5</button>
+            <input id="edOut" type="number" step="0.1" aria-label="End (seconds)">
+            <button class="btn small ghost" data-nudge="out:0.5">+0.5</button><button class="btn small ghost" data-nudge="out:2">+2s</button></div>
+          <div class="timeline" id="edTimeline"><i id="edSel"></i><b id="edOrig" title="Where the clip was cut originally"></b></div>
+          <p class="hint" id="edLen"></p>
+        </div>
+      </section>
+      <section>
+        <h3>Captions</h3>
+        <p class="hint">Click a word, then choose what to do with it. Greyed words are outside the clip.</p>
+        <div class="words" id="edWords"></div>
+        <div class="wordtools">
+          <button class="btn small" data-wt="start">Start here</button>
+          <button class="btn small" data-wt="end">End after this</button>
+          <button class="btn small" data-wt="edit">Fix word</button>
+          <button class="btn small ghost" data-wt="delete">Remove word</button>
+        </div>
+      </section>
+      <section class="fields">
+        <label class="span2">Hook on screen <input id="edHook" maxlength="60"></label>
+        <label class="span2">Title <input id="edTitleIn" maxlength="100"></label>
+        <div class="span2 titleopts"><button class="btn small ghost" id="edMoreTitles">Suggest titles</button><div id="edTitleOpts"></div></div>
+        <label class="span2">Caption <textarea id="edCaption" rows="2"></textarea></label>
+        <label>Caption style <select id="edStyle">
+          <option value="bold">Bold pop</option><option value="hormozi">Word by word</option><option value="pill">Pill box</option>
+          <option value="oneword">One word</option><option value="clean">Clean</option><option value="classic">Classic</option><option value="beast">Beast (huge, 2 words)</option><option value="karaoke">Karaoke</option><option value="neon">Neon glow</option><option value="boxed">Boxed word</option><option value="stack">Big stack</option><option value="subtitle">Subtitles</option></select></label>
+        <label>Framing <select id="edLayout"><option value="auto">Smart</option><option value="fit">Whole picture</option><option value="fill">Fill, crop sides</option></select></label>
+        <label class="check span2"><input type="checkbox" id="edPunch"> Punch-in zoom on big moments</label>
+        <label class="check span2"><input type="checkbox" id="edTight"> Jump-cut dead air</label>
+        <label class="check"><input type="checkbox" data-tg="remove_fillers"> Remove "um" / "uh"</label>
+        <label class="check"><input type="checkbox" data-tg="emoji"> Emoji pops</label>
+        <label class="check"><input type="checkbox" data-tg="broll"> B-roll cutaways</label>
+        <label class="check"><input type="checkbox" data-tg="clean_voice"> Clean voice</label>
+        <label class="check"><input type="checkbox" data-tg="sfx"> Sound effects</label>
+        <label class="check"><input type="checkbox" data-tg="music"> Music bed</label>
+        <label class="check"><input type="checkbox" data-tg="brand_logo"> Logo</label>
+        <label class="check"><input type="checkbox" data-tg="memes"> Meme moments</label>
+        <label class="check"><input type="checkbox" data-tg="speaker_colors"> Colour per speaker</label>
+        <label class="check"><input type="checkbox" data-tg="censor_captions"> Mask swear words in captions</label>
+        <label class="check"><input type="checkbox" data-tg="spoken_hook"> Spoken hook</label>
+      </section>
+      <section>
+        <h3>Ask the AI editor</h3>
+        <p class="hint">Say what you want in plain words, e.g. "start 3 seconds later and make the hook funnier" or "no music, bigger captions style".</p>
+        <form class="ai-ask" id="edAskForm"><input id="edAsk" maxlength="500" placeholder="What should change?" aria-label="Request for the AI editor"><button class="btn small primary" id="edAskGo">Apply</button></form>
+        <p class="hint" id="edAskMsg" role="status"></p>
+      </section>
+      <section>
+        <h3>Copy with captions in another language</h3>
+        <p class="hint">Keeps the original audio. Good for a separate Spanish or Indonesian account.</p>
+        <div class="ai-ask"><select id="edLang" aria-label="Language"></select><button class="btn small" type="button" id="edTranslate">Make copy</button></div>
+      </section>
+      <section>
+        <h3>What Zippet did</h3>
+        <ul class="editlog" id="edLog"></ul>
+        <a class="btn small ghost" id="edPremiere" href="#" download>Download Premiere / Resolve pack</a>
+      </section>
+    </div>
+  </div>
+  <div class="ed-foot">
+    <span class="msg" id="edMsg"></span>
+    <button class="btn ghost" data-close>Cancel</button>
+    <button class="btn primary" id="edSave">Save and re-render</button>
+  </div>
+</dialog>
+<dialog id="schedDlg" class="small-dlg" aria-labelledby="schedTitle">
+  <h2 id="schedTitle">Schedule this clip</h2>
+  <label>Post at <input type="datetime-local" id="schedAt"></label>
+  <div class="plats" id="schedPlats"></div>
+  <p class="msg" id="schedMsg"></p>
+  <div class="actions"><button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="schedOk">Schedule</button></div>
+</dialog>
+<dialog id="planDlg" class="small-dlg" aria-labelledby="planTitle">
+  <h2 id="planTitle">Plan the week</h2>
+  <p class="hint">Spreads your best clips that haven't been posted over the days and times you choose, best first.</p>
+  <div class="fields">
+    <label>First day <input type="date" id="planStart"></label>
+    <label>Days <input type="number" id="planDays" min="1" max="30" value="7"></label>
+    <label class="span2">Times each day <input id="planTimes" value="12:00, 18:00, 21:00"><em>Your local time, comma separated. One clip per time.</em></label>
+  </div>
+  <div class="plats" id="planPlats"></div>
+  <label class="check"><input type="checkbox" id="planReview"> Include clips still waiting for my approval</label>
+  <p class="msg" id="planMsg"></p>
+  <div class="actions"><button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="planOk">Schedule clips</button></div>
+</dialog>
+<dialog id="dubDlg" class="small-dlg" aria-labelledby="dubTitle">
+  <h2 id="dubTitle">Dub this clip</h2>
+  <p class="hint">Makes a new clip in another language with an AI voice from VoiceStudio and translated captions. The original stays as it is. It takes a few minutes.</p>
+  <label>Language <select id="dubLang">
+    <option value="es">Spanish</option><option value="pt">Portuguese</option><option value="hi">Hindi</option>
+    <option value="ar">Arabic</option><option value="id">Indonesian</option><option value="ms">Malay</option>
+    <option value="bn">Bangla</option><option value="fr">French</option><option value="de">German</option>
+    <option value="it">Italian</option><option value="tr">Turkish</option><option value="ru">Russian</option>
+    <option value="ja">Japanese</option><option value="ko">Korean</option><option value="zh">Chinese</option>
+    <option value="en">English</option></select></label>
+  <p class="hint">The voice is VoiceStudio's default or the voice set in Connections, never a copy of the streamer's voice. Mark dubbed clips as altered or synthetic content when you post them.</p>
+  <p class="msg" id="dubMsg"></p>
+  <div class="actions"><button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="dubOk">Make dubbed clip</button></div>
+</dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

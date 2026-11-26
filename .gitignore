@@ -1,0 +1,14 @@
+# everything Zippet makes or downloads: videos, settings with your tokens, the database
+data/
+_to_delete/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# secrets and local junk
+.env
+*.log
+.DS_Store
+Thumbs.db

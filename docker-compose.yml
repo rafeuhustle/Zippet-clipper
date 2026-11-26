@@ -1,0 +1,32 @@
+services:
+  zippet:
+    build: .
+    container_name: zippet-clipper
+    ports:
+      - "127.0.0.1:8000:8000"     # only reachable from this laptop
+    volumes:
+      - ./data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # lets the app reach Ollama on the laptop
+    environment:
+      - VOICESTUDIO_KEY=${VOICESTUDIO_KEY:-zippet-local-voicestudio}
+    restart: unless-stopped
+
+  # Optional AI voice dubbing (VoiceStudio, AGPL-3.0, github.com/debpalash/voicestudio).
+  # Only starts with start-with-dubbing.bat. Its own page: http://localhost:3900
+  voicestudio:
+    image: ghcr.io/debpalash/voicestudio:stable
+    container_name: zippet-voicestudio
+    profiles: ["dubbing"]
+    ports:
+      - "127.0.0.1:3900:3900"
+    environment:
+      - OMNIVOICE_API_KEY=${VOICESTUDIO_KEY:-zippet-local-voicestudio}
+      - OMNIVOICE_DATA_DIR=/app/omnivoice_data
+      - OMNIVOICE_ANALYTICS_DISABLED=1
+    volumes:
+      - voicestudio-data:/app/omnivoice_data
+    restart: unless-stopped
+
+volumes:
+  voicestudio-data:

@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+requests
+numpy<2
+yt-dlp[default,curl-cffi]
+websocket-client
+curl_cffi
+faster-whisper
+google-api-python-client
+google-auth
+google-auth-oauthlib
+onnx-asr[cpu,hub]
+mediapipe==0.10.14
+python-multipart
